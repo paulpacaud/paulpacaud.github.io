@@ -40,21 +40,37 @@ redirect_from:
 
 ## Publications
 
-- **"PointACT: Vision-Language-Action Models with Multi-Scale Point-Action Interaction"**, RSS 2026
-  Authors: Shizhe Chen, **Paul Pacaud**, Cordelia Schmid
-  [Read more](https://arxiv.org/abs/2605.21414)
+- **"RoboProgress: Dense Reward Prediction with Spatio-Temporal Reasoning"**, Preprint 2026  
+  Authors: **Paul Pacaud**, Moritz Böhle, Juliette Marrie, Javier A. L. Gonzalez, Cordelia Schmid, Shizhe Chen  
+  [Project Page](https://www.di.ens.fr/willow/research/roboprogress/) | [Code](https://github.com/paulpacaud/roboprogress)
 
-- **"Guardian: Detecting Robotic Planning and Execution Errors with Vision-Language Models"**, WACV 2027
-  Authors: **Paul Pacaud**, Ricardo Garcia, Shizhe Chen, Cordelia Schmid
-  [Read more](https://arxiv.org/abs/2512.01946)
+- **"Guardian: Detecting Robotic Manipulation Failures with Vision-Language Models"**, WACV 2027  
+  Authors: **Paul Pacaud**, Ricardo Garcia, Shizhe Chen, Cordelia Schmid  
+  [Project Page](https://www.di.ens.fr/willow/research/guardian/) | [Paper](https://arxiv.org/abs/2512.01946)
 
-- **"Gondola: Grounded Vision Language Planning for Generalizable Robotic Manipulation"**, IROS 2026
-  Authors: Shizhe Chen, Ricardo Garcia, **Paul Pacaud**, Cordelia Schmid
-  [Read more](https://arxiv.org/abs/2506.11261)
+- **"Hi3R-VLA: Grounding Semantics and Actions in 3D"**, arXiv 2026  
+  Authors: Shizhe Chen, **Paul Pacaud**, Cordelia Schmid  
+  [Project Page](https://cshizhe.github.io/projects/hi3r_vla.html) | [Paper](https://arxiv.org/abs/2611.31535)
 
-- **"Identifying Human Grasp Properties During Robot-to-Human Handover"**, IEEE World Haptics Conference 2023
-  Authors: **Paul Pacaud**, Etienne Chassaing, Yilin Cai, Connor Yako, Kenneth Salisbury
-  [Read more](https://ieeexplore.ieee.org/abstract/document/10224405)
+- **"REKI: Registering Knowledge in VLAs"**, NeurIPS 2026, Workshop RoboPAD  
+  Authors: Juliette Marrie, **Paul Pacaud**, Adrien Ramanana Rahary, Shizhe Chen, Moritz Böhle  
+  [Project Page](https://kyutai.org/reki/) | [Paper](https://arxiv.org/abs/2610.22178)
+
+- **"Spatially Aware World Action Model via Geometric Latent Diffusion"**, NeurIPS 2026, Workshop RoboPAD  
+  Authors: Javier A. L. Gonzalez, **Paul Pacaud**, Cordelia Schmid  
+  [Project Page](https://jlopetegui98.github.io/projects/sa_wam.html) | [Paper](https://arxiv.org/abs/2609.02531)
+
+- **"PointACT: Vision-Language-Action Models with Multi-Scale Point-Action Interaction"**, RSS 2026  
+  Authors: Shizhe Chen, **Paul Pacaud**, Cordelia Schmid  
+  [Project Page](https://cshizhe.github.io/projects/pointact.html) | [Paper](https://arxiv.org/abs/2605.21414)
+
+- **"Gondola: Grounded Vision Language Planning for Robotic Manipulation"**, IROS 2026  
+  Authors: Shizhe Chen, Ricardo Garcia, **Paul Pacaud**, Cordelia Schmid  
+  [Project Page](https://cshizhe.github.io/projects/robot_gondola.html) | [Paper](https://arxiv.org/abs/2506.11261)
+
+- **"Identifying Human Grasp Properties During Robot-to-Human Handover"**, IEEE World Haptics Conference 2023  
+  Authors: **Paul Pacaud**, Etienne Chassaing, Yilin Cai, Connor Yako, Kenneth Salisbury  
+  [Paper](https://ieeexplore.ieee.org/abstract/document/10224405)
 
 ## Teaching
 
