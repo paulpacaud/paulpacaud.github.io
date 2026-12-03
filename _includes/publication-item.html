@@ -21,7 +21,7 @@
     {% endif %}
 
     <p class="pub-item__venue">
-      <i>{{ post.venue }}</i>{% if post.publication_year %}, {{ post.publication_year }}{% else %}, {{ post.date | date: "%Y" }}{% endif %}
+      <i>{{ post.venue }}</i>{% if post.publication_year %}, {{ post.publication_year }}{% else %}, {{ post.date | date: "%Y" }}{% endif %}{% if post.award %} (<span class="pub-item__award">{{ post.award }}</span>){% endif %}
     </p>
 
     <div class="pub-item__links">

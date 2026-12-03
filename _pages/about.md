@@ -19,3 +19,18 @@ At <a href="https://gems.engie.com/">Engie Trading</a>, I worked within the Powe
 At <a href="https://www.di.ens.fr/willow/">Inria and École Normale Supérieure Paris</a>, I mostly work on VLMs for Robotic Manipulation, around three subtopics: Multimodal Reasoning, Synthetic Data Generation, and Vision Language Action Models.
 
 Please feel free to reach out to me if you want to chat!
+
+## Publications
+
+{% if site.author.googlescholar %}
+<p>You can also find my publications on my <a href="{{ site.author.googlescholar }}" target="_blank" rel="noopener">Google Scholar profile</a>.</p>
+{% endif %}
+
+{% include base_path %}
+
+<div class="pub-list">
+{% assign sorted_pubs = site.publications | sort: "date" | reverse %}
+{% for post in sorted_pubs %}
+  {% include publication-item.html %}
+{% endfor %}
+</div>

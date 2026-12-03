@@ -176,6 +176,11 @@
   color: mix(#000, $gray, 20%);
 }
 
+.pub-item__award {
+  color: #c0392b;
+  font-weight: 700;
+}
+
 .pub-item__links {
   display: flex;
   flex-wrap: wrap;

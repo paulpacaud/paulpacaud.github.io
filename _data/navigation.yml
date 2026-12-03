@@ -1,11 +1,4 @@
-# main links links
+# main links
 main:
   - title: "Publications"
-    url: /publications/
-
-  - title: "Portfolio Software Engineering"
-    url: /portfolio-software/
-    
-  - title: "CV"
-    url: /cv/
-    
+    url: /#publications

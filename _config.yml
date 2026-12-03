@@ -180,9 +180,6 @@ collections:
     permalink: /:collection/:path/
   publications:
     output: false
-  portfolio-software:
-    output: true
-    permalink: /:collection/:path/
   talks:
     output: true
     permalink: /:collection/:path/
@@ -226,15 +223,6 @@ defaults:
       author_profile: true
       share: true
       comments: true
-  # _portfolio-software
-  - scope:
-      path: ""
-      type: portfolio-software
-    values:
-      layout: single
-      author_profile: true
-      share: true
-      comment: true
   # _talks
   - scope:
       path: ""
