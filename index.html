@@ -11,15 +11,80 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <canvas id="craftbot-canvas" aria-hidden="true"></canvas>
+
   <header class="topbar">
     <div class="topbar__inner">
       <a class="topbar__brand" href="#about">Paul Pacaud</a>
       <nav class="topbar__nav" aria-label="Primary">
         <a href="#about">About</a>
         <a href="#publications">Publications</a>
+        <div class="topbar__controls">
+          <button id="playground-toggle" class="playground-toggle" type="button" aria-pressed="false" title="Toggle interactive 2D CraftBot VLA sandbox">
+            <span class="playground-toggle__dot" aria-hidden="true"></span>
+            <span class="playground-toggle__label">Playground</span>
+          </button>
+          <button id="craftbot-pause" class="craftbot-icon-btn" type="button" aria-pressed="false" title="Pause CraftBot animation">❚❚</button>
+        </div>
       </nav>
     </div>
   </header>
+
+  <section class="craftbot-dock" aria-label="Robot Learning Sandbox Controls">
+    <div class="craftbot-dock__top">
+      <div class="craftbot-dock__title">
+        <span>🤖 Robot Fleet Sandbox</span>
+        <div class="craftbot-chips">
+          <span class="craftbot-brushes-label">Command:</span>
+          <button class="craftbot-chip is-active" type="button" data-vla-target="both">All Robots</button>
+          <button class="craftbot-chip" type="button" data-vla-target="hi3r">Hi3R-VLA</button>
+          <button class="craftbot-chip" type="button" data-vla-target="reki">REKI (UR5)</button>
+          <button class="craftbot-chip" type="button" data-vla-target="pointact">PointACT (Franka)</button>
+          <button class="craftbot-chip" type="button" data-vla-target="sawam">SA-WAM (G1)</button>
+        </div>
+      </div>
+      <div class="craftbot-dock__actions">
+        <button id="craftbot-reset" class="craftbot-chip" type="button" title="Regenerate 2D Minecraft world">↻ Reset World</button>
+        <button id="playground-exit" class="craftbot-chip" type="button">✕ Back to Bio</button>
+      </div>
+    </div>
+
+    <div class="craftbot-dock__rows">
+      <div class="craftbot-chips">
+        <span class="craftbot-brushes-label">Tasks:</span>
+        <button class="craftbot-chip" type="button" data-vla-task="dance">💃 Dance</button>
+        <button class="craftbot-chip" type="button" data-vla-task="mine_diamond_trade">💎 Mine &amp; Trade PNJ</button>
+        <button class="craftbot-chip" type="button" data-vla-task="stack_tower">🧱 Stack Altar</button>
+        <button class="craftbot-chip" type="button" data-vla-task="build_arch">🏠 Build Shelter</button>
+        <button class="craftbot-chip" type="button" data-vla-task="explore_cave">🌋 Explore Cave</button>
+        <button class="craftbot-chip" type="button" data-vla-task="defend_village">🧟 Hunt Zombies</button>
+        <button class="craftbot-chip craftbot-chip--warn" type="button" data-vla-task="trigger_slip">⚠ Trigger Slip</button>
+      </div>
+
+      <div class="craftbot-chips">
+        <span class="craftbot-brushes-label">Events:</span>
+        <button class="craftbot-chip" type="button" data-vla-event="toggle_night">🌙 Night</button>
+        <button class="craftbot-chip" type="button" data-vla-event="toggle_rain">🌧 Rain</button>
+        <button class="craftbot-chip" type="button" data-vla-event="lightning">⚡ Lightning</button>
+        <button class="craftbot-chip" type="button" data-vla-event="spawn_zombie">🧟 +Zombies</button>
+        <button class="craftbot-chip" type="button" data-vla-event="spawn_spider">🕷 +Spider</button>
+        <button class="craftbot-chip" type="button" data-vla-event="spawn_pnj">🧑‍🌾 +PNJ</button>
+        <button class="craftbot-chip" type="button" data-vla-event="supply_drop">📦 Supply Drop</button>
+        <button class="craftbot-chip craftbot-chip--warn" type="button" data-vla-event="detonate_tnt">💥 Detonate TNT</button>
+      </div>
+
+      <div class="craftbot-chips">
+        <span class="craftbot-brushes-label">Click World:</span>
+        <button class="craftbot-chip is-active" type="button" data-vla-brush="tnt">🧨 TNT</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="bookshelf">📚 Bookshelf</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="cobble">🪨 Cobble</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="ore">💎 Ore</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="lava">🌋 Lava</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="torch">🕯 Torch</button>
+        <button class="craftbot-chip" type="button" data-vla-brush="erase">⛏ Mine</button>
+      </div>
+    </div>
+  </section>
 
   <div class="layout">
     <aside class="sidebar">
@@ -44,6 +109,9 @@
           <a href="https://scholar.google.com/citations?user=lqOl3IAAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a>
         </li>
       </ul>
+      <p class="sidebar__hint">
+        🤖 Click background to drop blocks, or open <b>Playground</b> above.
+      </p>
     </aside>
 
     <main class="content">
@@ -158,7 +226,7 @@
             </div>
             <div class="pub-item__body">
               <h3 class="pub-item__title">
-                <a href="https://jlopetegui98.github.io/projects/sa_wam.html" target="_blank" rel="noopener">Spatially Aware World Action Model via Geometric Latent Diffusion</a>
+                <a href="https://jlopetegui98.github.io/projects/sa_wam.html" target="_blank" rel="noopener">SA-WAM: Spatially Aware World Action Model via Geometric Latent Diffusion</a>
               </h3>
               <p class="pub-item__authors">Javier A. L. Gonzalez, <b>Paul Pacaud</b>, and Cordelia Schmid</p>
               <p class="pub-item__venue"><i>NeurIPS Workshop RoboPAD</i>, 2026 (<span class="pub-item__award">Oral</span>)</p>
@@ -223,5 +291,7 @@
       </section>
     </main>
   </div>
+
+  <script src="craftbot.js" defer></script>
 </body>
 </html>
