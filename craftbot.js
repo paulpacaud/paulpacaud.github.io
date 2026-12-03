@@ -623,9 +623,13 @@
   const PREFERS_REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let ctx = CTX;
-  let viewportW = window.innerWidth;
-  let viewportH = window.innerHeight;
+  let screenW = window.innerWidth;
+  let screenH = window.innerHeight;
+  let viewScale = screenW <= 640 ? 0.625 : 1;
+  let viewportW = Math.ceil(screenW / viewScale);
+  let viewportH = Math.ceil(screenH / viewScale);
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let cameraShiftY = 0;
 
   let cols = 0;
   let rows = 0;
@@ -2716,7 +2720,7 @@
     return "rgb(" + r + "," + g + "," + b + ")";
   }
 
-  function drawBackgroundAndCaveWalls() {
+  function drawSkyAndClouds() {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, viewportW, viewportH);
 
@@ -2773,7 +2777,9 @@
       ctx.fillStyle = isRaining ? "rgba(51, 65, 85, 0.55)" : "rgba(148, 163, 184, 0.28)";
       ctx.fillRect(baseX, baseY + 12, cl.blocks * TILE_SIZE, 4);
     }
+  }
 
+  function drawCaveWallsAndGlow() {
     // Cave & Villager House Backwalls
     for (let r = 0; r < rows; r++) {
       let py = r * TILE_SIZE;
@@ -2896,6 +2902,17 @@
         let b = grid[idx(c, r)];
         if (b === BLOCK_AIR) continue;
         drawSingleBlock(c * TILE_SIZE, py, b, TILE_SIZE);
+      }
+    }
+
+    // Extend deepslate bedrock below rows when mobile camera shifts the world upward
+    if (cameraShiftY < -1 && blockTextures[BLOCK_DEEPSLATE]) {
+      let extraRows = Math.ceil(-cameraShiftY / TILE_SIZE) + 1;
+      for (let er = 0; er < extraRows; er++) {
+        let py = (rows + er) * TILE_SIZE;
+        for (let c = 0; c < cols; c++) {
+          ctx.drawImage(blockTextures[BLOCK_DEEPSLATE], c * TILE_SIZE, py, TILE_SIZE, TILE_SIZE);
+        }
       }
     }
 
@@ -3965,7 +3982,9 @@
         }
       }
 
-      by = Math.max(54, Math.min(viewportH - boxH - 8, by));
+      let minWorldY = Math.round(54 / viewScale - cameraShiftY);
+      let maxWorldY = Math.round(viewportH - boxH - 8 - cameraShiftY);
+      by = Math.max(minWorldY, Math.min(maxWorldY, by));
       placedRects.push({ x: bx, y: by, w: boxW, h: boxH });
 
       ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
@@ -4123,15 +4142,70 @@
   }
 
   // ============================================================================
-  // INTERACTION & UI WIRING
+  // INTERACTION, MOBILE CAMERA FRAMING & UI WIRING
   // ============================================================================
+  function computeTargetCameraShiftY() {
+    if (screenW > 820 || isPlayground || rows === 0) return 0;
+
+    let heroWin = document.querySelector(".world-window--hero");
+    let midWin = document.querySelector(".world-window--mid");
+    // Center of village + upper cavern in virtual world coordinates
+    let actionWorldY = (rows - 5.2) * TILE_SIZE;
+
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - screenH);
+    let scrollRatio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+
+    // If user is near the bottom panoramic reveal, rest naturally at 0
+    if (scrollRatio > 0.86) {
+      let tailT = (scrollRatio - 0.86) / 0.14;
+      let midTarget = -Math.max(0, actionWorldY - (screenH * 0.58) / viewScale);
+      return midTarget * (1 - tailT);
+    }
+
+    // Frame whichever World Window is currently closest to the viewport!
+    if (heroWin) {
+      let hr = heroWin.getBoundingClientRect();
+      if (hr.bottom > 64 && hr.top < screenH * 0.75) {
+        let heroCenterVirtualY = ((hr.top + hr.bottom) * 0.5) / viewScale;
+        return Math.min(0, heroCenterVirtualY - actionWorldY);
+      }
+    }
+
+    if (midWin) {
+      let mr = midWin.getBoundingClientRect();
+      if (mr.bottom > 56 && mr.top < screenH - 30) {
+        let clampedCenterScreen = Math.max(160, Math.min(screenH - 140, (mr.top + mr.bottom) * 0.5));
+        let midCenterVirtualY = clampedCenterScreen / viewScale;
+        return Math.min(0, midCenterVirtualY - actionWorldY);
+      }
+    }
+
+    // Smooth interpolation between hero height and bottom stage while scrolling inside cards
+    let topShift = Math.min(0, (340 / viewScale) - actionWorldY);
+    let smooth = scrollRatio * scrollRatio * (3 - 2 * scrollRatio);
+    return topShift * (1 - smooth);
+  }
+
+  function updateCameraShift(lerpAlpha) {
+    let target = computeTargetCameraShiftY();
+    cameraShiftY += (target - cameraShiftY) * lerpAlpha;
+    if (Math.abs(target - cameraShiftY) < 0.4) cameraShiftY = target;
+  }
+
   function isEventOverReadingCard(target) {
     if (!target || isPlayground) return false;
-    return Boolean(
-      target.closest(
-        ".topbar, .sidebar, .content, .craftbot-dock, a, button"
-      )
-    );
+    let selector =
+      screenW <= 820
+        ? ".topbar, .sidebar, .section, .craftbot-dock, a, button"
+        : ".topbar, .sidebar, .content, .craftbot-dock, a, button";
+    return Boolean(target.closest(selector));
+  }
+
+  function screenToWorld(clientX, clientY) {
+    return {
+      x: clientX / viewScale,
+      y: clientY / viewScale - cameraShiftY,
+    };
   }
 
   function handleWorldClick(clientX, clientY, isRightClick) {
@@ -4273,14 +4347,15 @@
   function bindUiControls() {
     window.addEventListener("mousemove", function (e) {
       pointer.inside = true;
-      let moved = Math.hypot(e.clientX - pointer.lastMoveX, e.clientY - pointer.lastMoveY);
+      let wpt = screenToWorld(e.clientX, e.clientY);
+      let moved = Math.hypot(wpt.x - pointer.lastMoveX, wpt.y - pointer.lastMoveY);
       if (moved > 5) {
         pointer.stillTimer = Math.min(0, pointer.stillTimer);
-        pointer.lastMoveX = e.clientX;
-        pointer.lastMoveY = e.clientY;
+        pointer.lastMoveX = wpt.x;
+        pointer.lastMoveY = wpt.y;
       }
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      pointer.x = wpt.x;
+      pointer.y = wpt.y;
       pointer.HoverBackground = !isEventOverReadingCard(e.target);
     });
 
@@ -4292,14 +4367,27 @@
       if (e.button === 2) return;
       if (isEventOverReadingCard(e.target)) return;
       if (e.target.closest(".craftbot-dock")) return;
-      handleWorldClick(e.clientX, e.clientY, false);
+      let wpt = screenToWorld(e.clientX, e.clientY);
+      handleWorldClick(wpt.x, wpt.y, false);
     });
 
     window.addEventListener("contextmenu", function (e) {
       if (!isPlayground || e.target.closest(".craftbot-dock, .topbar")) return;
       e.preventDefault();
-      handleWorldClick(e.clientX, e.clientY, true);
+      let wpt = screenToWorld(e.clientX, e.clientY);
+      handleWorldClick(wpt.x, wpt.y, true);
     });
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (screenW <= 820 && isPaused) {
+          updateCameraShift(1);
+          renderFrame();
+        }
+      },
+      { passive: true }
+    );
 
     let toggleBtn = document.getElementById("playground-toggle");
     if (toggleBtn) {
@@ -4382,20 +4470,24 @@
 
   function resizeCanvas() {
     let prevCols = cols;
-    viewportW = window.innerWidth;
-    viewportH = window.innerHeight;
+    let prevRows = rows;
+    screenW = window.innerWidth;
+    screenH = window.innerHeight;
+    viewScale = screenW <= 640 ? 0.625 : 1;
+    viewportW = Math.ceil(screenW / viewScale);
+    viewportH = Math.ceil(screenH / viewScale);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    CANVAS_EL.width = Math.floor(viewportW * dpr);
-    CANVAS_EL.height = Math.floor(viewportH * dpr);
-    CANVAS_EL.style.width = viewportW + "px";
-    CANVAS_EL.style.height = viewportH + "px";
-    CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CANVAS_EL.width = Math.floor(screenW * dpr);
+    CANVAS_EL.height = Math.floor(screenH * dpr);
+    CANVAS_EL.style.width = screenW + "px";
+    CANVAS_EL.style.height = screenH + "px";
+    CTX.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
     CTX.imageSmoothingEnabled = false;
 
     let nextCols = Math.max(16, Math.ceil(viewportW / TILE_SIZE));
     let nextRows = Math.max(16, Math.ceil(viewportH / TILE_SIZE));
-    if (nextCols !== prevCols || nextRows !== rows) {
+    if (nextCols !== prevCols || nextRows !== prevRows) {
       buildWorld(prevCols > 0);
       initSkyProps();
       for (let i = 0; i < robots.length; i++) {
@@ -4404,6 +4496,7 @@
         }
       }
     }
+    updateCameraShift(1);
   }
 
   // ============================================================================
@@ -4412,11 +4505,17 @@
   let lastFrameMs = performance.now();
 
   function renderFrame() {
-    drawBackgroundAndCaveWalls();
+    CTX.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+    drawSkyAndClouds();
+
+    ctx.save();
+    ctx.translate(0, Math.round(cameraShiftY));
+    drawCaveWallsAndGlow();
     drawWorldBlocks();
     drawAllMobs();
     drawAllRobotsAndBubbles();
     drawWeatherEffectsAndParticles();
+    ctx.restore();
   }
 
   function tick(nowMs) {
@@ -4427,6 +4526,7 @@
     if (!isPaused) {
       simTime += dt;
       if (pointer.inside) pointer.stillTimer += dt;
+      updateCameraShift(Math.min(1, dt * 8));
 
       for (let i = 0; i < clouds.length; i++) {
         let cl = clouds[i];
