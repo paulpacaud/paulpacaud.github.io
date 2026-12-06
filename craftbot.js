@@ -127,22 +127,6 @@
     "dance",
   ];
 
-  const POINTACT_TASK_ROTATION = [
-    "explore_cave",
-    "stack_tower",
-    "mine_diamond_trade",
-    "defend_village",
-    "dance",
-  ];
-
-  const SAWAM_TASK_ROTATION = [
-    "build_arch",
-    "defend_village",
-    "mine_diamond_trade",
-    "explore_cave",
-    "dance",
-  ];
-
   const VILLAGER_QUIPS = [
     "Hrmm! 1💎 → 1 Emerald!",
     "Guardian protects us! 🛡️",
@@ -726,9 +710,7 @@
 
   let hi3rRobot = createRobotInstance("hi3r", "Hi3R-VLA", "rover", 18, 18);
   let rekiRobot = createRobotInstance("reki", "REKI", "ur5", 22, 20);
-  let pointactRobot = createRobotInstance("pointact", "PointACT", "franka", 22, 20);
-  let sawamRobot = createRobotInstance("sawam", "SA-WAM", "g1", 17, 16);
-  let robots = [hi3rRobot, rekiRobot, pointactRobot, sawamRobot];
+  let robots = [hi3rRobot, rekiRobot];
 
   function findClosestRobot(x, y) {
     let best = robots[0];
@@ -1081,26 +1063,17 @@
     scatterMinecraftBlocks(5);
     spawnWorldMobs();
 
-    // Place all 4 robots well-spaced across the world!
+    // Place both robots well-spaced across the world!
     let hi3rCol = preserveRobots
       ? Math.max(2, Math.min(cols - 3, Math.floor(hi3rRobot.x / TILE_SIZE)))
       : padCol + 1;
     let rekiCol = preserveRobots
       ? Math.max(2, Math.min(cols - 3, Math.floor(rekiRobot.x / TILE_SIZE)))
-      : Math.min(cols - 6, Math.max(shaftCol + 6, Math.floor(cols * 0.42)));
-    let pointactCol = preserveRobots
-      ? Math.max(2, Math.min(cols - 3, Math.floor(pointactRobot.x / TILE_SIZE)))
-      : Math.min(cols - 5, Math.max(shaftCol + 8, Math.floor(cols * 0.64)));
-    let sawamCol = preserveRobots
-      ? Math.max(2, Math.min(cols - 3, Math.floor(sawamRobot.x / TILE_SIZE)))
-      : Math.min(cols - 4, Math.max(shaftCol + 10, Math.floor(cols * 0.84)));
+      : Math.min(cols - 5, Math.max(shaftCol + 6, Math.floor(cols * 0.68)));
 
     placeRobotAtCol(hi3rRobot, hi3rCol);
     placeRobotAtCol(rekiRobot, rekiCol);
-    placeRobotAtCol(pointactRobot, pointactCol);
-    placeRobotAtCol(sawamRobot, sawamCol);
-    pointactRobot.facing = -1;
-    sawamRobot.facing = -1;
+    rekiRobot.facing = -1;
   }
 
   function placeRobotAtCol(rb, col) {
@@ -2171,8 +2144,6 @@
   function scheduleNextAutonomousTask(rb) {
     let rot = HI3R_TASK_ROTATION;
     if (rb.id === "reki") rot = REKI_TASK_ROTATION;
-    else if (rb.id === "pointact") rot = POINTACT_TASK_ROTATION;
-    else if (rb.id === "sawam") rot = SAWAM_TASK_ROTATION;
     let kind = rot[rb.rotationIdx % rot.length];
     rb.rotationIdx++;
     planTaskForRobot(rb, kind);
@@ -2626,25 +2597,18 @@
         activeStep.type === "dance_routine");
 
     if (!isCustomArmPose && rb.alertType !== "handover") {
-      if (rb.modelType === "ur5" || rb.modelType === "franka") {
+      if (rb.modelType === "ur5") {
         rb.eeTargetX = rb.x + rb.facing * 18;
         rb.eeTargetY = rb.y - (rb.heldBlock !== BLOCK_AIR ? 36 : 29);
-      } else if (rb.modelType === "g1") {
-        let armSwing = Math.sin(rb.wheelPhase * 0.8) * 6;
-        rb.eeTargetX = rb.x + rb.facing * 13 + (rb.heldBlock === BLOCK_AIR ? armSwing : 0);
-        rb.eeTargetY = rb.y - (rb.heldBlock !== BLOCK_AIR ? 34 : 24);
       } else {
         rb.eeTargetX = rb.x + rb.facing * 16;
         rb.eeTargetY = rb.y - (rb.heldBlock !== BLOCK_AIR ? 32 : 22);
       }
     }
 
-    if (rb.modelType === "ur5" || rb.modelType === "franka") {
+    if (rb.modelType === "ur5") {
       rb.shoulderX = rb.x;
       rb.shoulderY = rb.y - 17;
-    } else if (rb.modelType === "g1") {
-      rb.shoulderX = rb.x + rb.facing * 2;
-      rb.shoulderY = rb.y - 33;
     } else {
       rb.shoulderX = rb.x + rb.facing * 2;
       rb.shoulderY = rb.y - 20;
@@ -3586,332 +3550,12 @@
     ctx.restore();
   }
 
-  function drawPointActFrankaRobot(rb) {
-    // Franka Emika Panda 7-DOF Arm (Glossy White shells + Jet-Black oblique joint rings) on Wheeled Base!
-    let rx = rb.x;
-    let ry = rb.y;
-    let scaleX = 1 + rb.squash * 0.45;
-    let scaleY = 1 - rb.squash * 0.45;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-
-    let rc = Math.max(0, Math.min(cols - 1, Math.floor(rx / TILE_SIZE)));
-    if (nightBlend > 0.25 || ry > (rows - surfaceHeights[rc] + 1) * TILE_SIZE) {
-      let lightGrad = ctx.createRadialGradient(rx, ry - 20, 4, rx, ry - 20, 74);
-      lightGrad.addColorStop(0, "rgba(52, 211, 153, 0.26)");
-      lightGrad.addColorStop(1, "rgba(52, 211, 153, 0)");
-      ctx.fillStyle = lightGrad;
-      ctx.fillRect(rx - 74, ry - 94, 148, 148);
-    }
-
-    ctx.fillStyle = "rgba(15, 23, 42, 0.26)";
-    ctx.beginPath();
-    ctx.ellipse(rx, ry - 1, 16 * scaleX, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 1. Holonomic Mecanum Wheeled Base
-    ctx.save();
-    ctx.translate(rx, ry);
-    ctx.scale(scaleX, scaleY);
-
-    ctx.fillStyle = "#0f172a";
-    roundRect(ctx, -15, -14, 30, 9, 3);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    roundRect(ctx, -13, -16.5, 26, 3.5, 2);
-    ctx.fill();
-    ctx.strokeStyle = "#64748b";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Glowing Franka Emika Base Collar Status Ring!
-    ctx.fillStyle =
-      rb.alertType === "guardian"
-        ? "#ef4444"
-        : rb.eyeMood === "happy"
-        ? "#4ade80"
-        : "#10b981";
-    ctx.fillRect(-5.5, -19.5, 11, 3);
-
-    let wheelPositions = [-10, 10];
-    for (let i = 0; i < wheelPositions.length; i++) {
-      let wx = wheelPositions[i];
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.arc(wx, -5, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#94a3b8";
-      ctx.beginPath();
-      ctx.arc(wx, -5, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(wx + Math.cos(rb.wheelPhase) * 2.3, -5 + Math.sin(rb.wheelPhase) * 2.3);
-      ctx.lineTo(wx - Math.cos(rb.wheelPhase) * 2.3, -5 - Math.sin(rb.wheelPhase) * 2.3);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 2. Franka Panda White Sculpted Links + Jet-Black Joint Rings
-    let ik = solveArmIK(
-      rb.shoulderX,
-      rb.shoulderY,
-      rb.eeX,
-      rb.eeY,
-      rb.facing,
-      rb.armUpper,
-      rb.armLower
-    );
-
-    drawHeldItemAtGripper(rb, ik);
-
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // Upper Arm (Thick glossy white Franka shell with dark border)
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 8.2;
-    ctx.beginPath();
-    ctx.moveTo(rb.shoulderX, rb.shoulderY);
-    ctx.lineTo(ik.elbowX, ik.elbowY);
-    ctx.stroke();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 5.6;
-    ctx.stroke();
-
-    // Mid-link black rotational actuator band (7-DOF Panda signature!)
-    let midUX = (rb.shoulderX + ik.elbowX) * 0.5;
-    let midUY = (rb.shoulderY + ik.elbowY) * 0.5;
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(midUX, midUY, 3.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Forearm (Sculpted white Franka forearm)
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 6.8;
-    ctx.beginPath();
-    ctx.moveTo(ik.elbowX, ik.elbowY);
-    ctx.lineTo(ik.endX, ik.endY);
-    ctx.stroke();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 4.4;
-    ctx.stroke();
-
-    // Black Franka Joint Rings at Shoulder, Elbow, Wrist
-    let joints = [
-      [rb.shoulderX, rb.shoulderY, 4.0],
-      [ik.elbowX, ik.elbowY, 3.6],
-      [ik.endX, ik.endY, 3.0],
-    ];
-    for (let ji = 0; ji < joints.length; ji++) {
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(joints[ji][0], joints[ji][1], joints[ji][2], 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(joints[ji][0], joints[ji][1], joints[ji][2] * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // White Franka Hand Parallel-Jaw Gripper + Grey Finger Pads
-    ctx.save();
-    ctx.translate(ik.endX, ik.endY);
-    ctx.rotate(ik.endAngle);
-    let spread = 2.8 + rb.gripperOpen * 4.2;
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 1.3;
-    roundRect(ctx, -1, -5, 5, 10, 1.5);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(4, -spread);
-    ctx.lineTo(9.5, -spread);
-    ctx.moveTo(4, spread);
-    ctx.lineTo(9.5, spread);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  function drawSaWamG1Robot(rb) {
-    // Unitree G1 Bipedal Humanoid Robot!
-    let rx = rb.x;
-    let ry = rb.y;
-    let walking = Math.abs(rb.vx) > 4 && rb.onGround;
-    let stride = walking ? Math.sin(rb.wheelPhase * 1.15) : 0;
-    let bob = walking ? Math.abs(Math.cos(rb.wheelPhase * 1.15)) * 1.8 : 0;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-
-    let rc = Math.max(0, Math.min(cols - 1, Math.floor(rx / TILE_SIZE)));
-    if (nightBlend > 0.25 || ry > (rows - surfaceHeights[rc] + 1) * TILE_SIZE) {
-      let lightGrad = ctx.createRadialGradient(rx, ry - 28, 4, rx, ry - 28, 76);
-      lightGrad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
-      lightGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
-      ctx.fillStyle = lightGrad;
-      ctx.fillRect(rx - 76, ry - 104, 152, 152);
-    }
-
-    ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
-    ctx.beginPath();
-    ctx.ellipse(rx, ry - 1, 13, 3.4, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 1. Bipedal Articulated Humanoid Legs (Back leg then Front leg)
-    let hipY = ry - 19 - bob + rb.squash * 4;
-    let legSigns = [-1, 1];
-    for (let li = 0; li < legSigns.length; li++) {
-      let s = legSigns[li] * stride;
-      let isFront = li === 1;
-      let kneeX = rx + s * 5 + rb.facing * 2.5;
-      let kneeY = hipY + 9;
-      let footX = rx + s * 8.5;
-      let footY = ry - 1.5 - Math.max(0, -s * 2.5);
-
-      ctx.lineCap = "round";
-      ctx.strokeStyle = isFront ? "#334155" : "#1e293b";
-      ctx.lineWidth = 4.8;
-      ctx.beginPath();
-      ctx.moveTo(rx, hipY);
-      ctx.lineTo(kneeX, kneeY);
-      ctx.lineTo(footX, footY);
-      ctx.stroke();
-
-      ctx.strokeStyle = isFront ? "#cbd5e1" : "#64748b";
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      // Knee rotary actuator
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(kneeX, kneeY, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Flat robotic humanoid foot
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(footX - (rb.facing > 0 ? 2 : 6), footY - 1.5, 8, 3);
-    }
-
-    // 2. Back Counter-Swinging Arm
-    let shoulderY = hipY - 14;
-    let backArmX = rx - stride * 7 - rb.facing * 2;
-    ctx.strokeStyle = "#475569";
-    ctx.lineWidth = 3.8;
-    ctx.beginPath();
-    ctx.moveTo(rx, shoulderY);
-    ctx.lineTo(backArmX, shoulderY + 12);
-    ctx.stroke();
-
-    // 3. Unitree G1 Pelvis, Waist Actuator & Sculpted Titanium Chest
-    ctx.fillStyle = "#0f172a";
-    roundRect(ctx, rx - 5.5, hipY - 3, 11, 5, 2);
-    ctx.fill();
-    ctx.fillRect(rx - 3, hipY - 7, 6, 5); // Slim waist pitch/yaw actuator
-
-    ctx.fillStyle = "#e2e8f0";
-    roundRect(ctx, rx - 7.5, shoulderY - 3, 15, 13, 3.5);
-    ctx.fill();
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // G1 dark chest core panel
-    ctx.fillStyle = "#1e293b";
-    roundRect(ctx, rx - 4.5 + rb.facing * 1.2, shoulderY, 9, 6, 1.5);
-    ctx.fill();
-
-    // 4. Unitree G1 Rounded Visor Head + Glowing Cyan LED Bar!
-    let headY = shoulderY - 10;
-    ctx.fillStyle = "#e2e8f0";
-    roundRect(ctx, rx - 6, headY - 5, 12, 11, 5);
-    ctx.fill();
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // Dark curved face shield
-    ctx.fillStyle = "#0f172a";
-    roundRect(ctx, rx - 4.5 + rb.facing * 1.8, headY - 3.5, 9, 8, 3.5);
-    ctx.fill();
-
-    // Iconic Unitree G1 Horizontal Glowing Visor Strip
-    ctx.fillStyle =
-      rb.eyeMood === "alert"
-        ? "#f87171"
-        : rb.eyeMood === "happy"
-        ? "#4ade80"
-        : "#38bdf8";
-    ctx.fillRect(rx - 3 + rb.facing * 2.2, headY - 0.5, 6.5, 2.2);
-
-    // 5. Front 2-DOF IK Dexterous Humanoid Arm
-    let ik = solveArmIK(
-      rb.shoulderX,
-      rb.shoulderY,
-      rb.eeX,
-      rb.eeY,
-      rb.facing,
-      rb.armUpper,
-      rb.armLower
-    );
-
-    drawHeldItemAtGripper(rb, ik);
-
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 5.0;
-    ctx.beginPath();
-    ctx.moveTo(rb.shoulderX, rb.shoulderY);
-    ctx.lineTo(ik.elbowX, ik.elbowY);
-    ctx.lineTo(ik.endX, ik.endY);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.arc(rb.shoulderX, rb.shoulderY, 3.0, 0, Math.PI * 2);
-    ctx.arc(ik.elbowX, ik.elbowY, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Dexterous G1 Hand
-    ctx.save();
-    ctx.translate(ik.endX, ik.endY);
-    ctx.rotate(ik.endAngle);
-    let spread = 2.2 + rb.gripperOpen * 3.2;
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -spread);
-    ctx.lineTo(5.5, -spread * 0.8);
-    ctx.moveTo(0, spread);
-    ctx.lineTo(5.5, spread * 0.8);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.restore();
-  }
-
   function drawAllRobotsAndBubbles() {
     for (let i = 0; i < robots.length; i++) {
       let rb = robots[i];
       drawRobotRollouts(rb);
       if (rb.modelType === "ur5") {
         drawRekiUr5Robot(rb);
-      } else if (rb.modelType === "franka") {
-        drawPointActFrankaRobot(rb);
-      } else if (rb.modelType === "g1") {
-        drawSaWamG1Robot(rb);
       } else {
         drawHi3rRoverRobot(rb);
       }
@@ -3954,7 +3598,7 @@
       let hasAlert = rb.alertTimer > 0 && rb.alertText;
       let boxH = hasAlert ? 45 : 32;
 
-      let extraLift = rb.modelType === "g1" ? 8 : 0;
+      let extraLift = 0;
       for (let mi = 0; mi < mobs.length; mi++) {
         let mob = mobs[mi];
         let mobHasTag = mob.type === "golem" || (mob.bubbleTimer > 0 && mob.bubbleText);
@@ -3996,12 +3640,6 @@
       if (rb.id === "reki") {
         idBorder = "rgba(56, 189, 248, 0.55)";
         idTitleColor = "#bae6fd";
-      } else if (rb.id === "pointact") {
-        idBorder = "rgba(52, 211, 153, 0.55)";
-        idTitleColor = "#a7f3d0";
-      } else if (rb.id === "sawam") {
-        idBorder = "rgba(251, 191, 36, 0.55)";
-        idTitleColor = "#fde68a";
       }
 
       ctx.strokeStyle =
