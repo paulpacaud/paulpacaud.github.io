@@ -27,6 +27,7 @@
   const SLIP_PROBABILITY = 0.2;
   const CURSOR_HANDOVER_TIME = 1.15;
   const CONTENT_MAX_WIDTH = 1120;
+  const MOBILE_MAX_WIDTH = 820;
   const CLOUD_COUNT = 6;
   const STAR_COUNT = 55;
   const ROLLOUT_COUNT = 3;
@@ -3984,6 +3985,7 @@
 
   function bindUiControls() {
     window.addEventListener("mousemove", function (e) {
+      if (isMobileDisabled) return;
       pointer.inside = true;
       let wpt = screenToWorld(e.clientX, e.clientY);
       let moved = Math.hypot(wpt.x - pointer.lastMoveX, wpt.y - pointer.lastMoveY);
@@ -4002,6 +4004,7 @@
     });
 
     window.addEventListener("pointerdown", function (e) {
+      if (isMobileDisabled) return;
       if (e.button === 2) return;
       if (isEventOverReadingCard(e.target)) return;
       if (e.target.closest(".craftbot-dock")) return;
@@ -4010,6 +4013,7 @@
     });
 
     window.addEventListener("contextmenu", function (e) {
+      if (isMobileDisabled) return;
       if (!isPlayground || e.target.closest(".craftbot-dock, .topbar")) return;
       e.preventDefault();
       let wpt = screenToWorld(e.clientX, e.clientY);
@@ -4141,8 +4145,16 @@
   // MAIN ANIMATION LOOP
   // ============================================================================
   let lastFrameMs = performance.now();
+  let rafId = null;
+  let hasBooted = false;
+  let isMobileDisabled = window.innerWidth <= MOBILE_MAX_WIDTH;
+
+  function isMobileViewport() {
+    return window.innerWidth <= MOBILE_MAX_WIDTH;
+  }
 
   function renderFrame() {
+    if (isMobileDisabled) return;
     CTX.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
     drawSkyAndClouds();
 
@@ -4157,6 +4169,11 @@
   }
 
   function tick(nowMs) {
+    if (isMobileDisabled) {
+      rafId = null;
+      return;
+    }
+
     let rawDt = (nowMs - lastFrameMs) / 1000;
     lastFrameMs = nowMs;
     let dt = Math.min(FIXED_DT_CAP, Math.max(0.001, rawDt));
@@ -4184,25 +4201,51 @@
       renderFrame();
     }
 
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function bootIfNeeded() {
+    if (hasBooted) return;
+    hasBooted = true;
+    buildMinecraftTextures();
+    resizeCanvas();
+    bindUiControls();
+    for (let i = 0; i < robots.length; i++) {
+      scheduleNextAutonomousTask(robots[i]);
+    }
+  }
+
+  function syncMobileState() {
+    let mobile = isMobileViewport();
+    if (mobile) {
+      isMobileDisabled = true;
+      if (isPlayground) setPlaygroundMode(false);
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      CTX.clearRect(0, 0, CANVAS_EL.width, CANVAS_EL.height);
+      return;
+    }
+
+    isMobileDisabled = false;
+    bootIfNeeded();
+    resizeCanvas();
+    renderFrame();
+    if (rafId === null) {
+      lastFrameMs = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
   }
 
   // Boot!
-  buildMinecraftTextures();
-  resizeCanvas();
-  bindUiControls();
-  for (let i = 0; i < robots.length; i++) {
-    scheduleNextAutonomousTask(robots[i]);
-  }
-  renderFrame();
-  requestAnimationFrame(tick);
+  syncMobileState();
 
   let resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      resizeCanvas();
-      renderFrame();
+      syncMobileState();
     }, 100);
   });
 })();
